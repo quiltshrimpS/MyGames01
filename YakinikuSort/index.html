@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Yakiniku Sort</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #331006;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true"  alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script>(function loadParts(files, codec, splash) {
+  const fetchFile = window.fetch.bind(window);
+  const root = new URL('.', document.baseURI);
+  const cache = (async () => {
+    try {
+      if (window.isSecureContext && crypto.subtle && window.caches)
+        return await caches.open('YakinikuSort-web-v1:' + root.pathname);
+    } catch (_) {}
+    return null;
+  })();
+  const assets = new Map(Object.entries(files).map(([name, parts]) =>
+    [new URL(name, root).href, parts]));
+  async function check(data, size, expected) {
+    if (data.byteLength !== size) return false;
+    if (!window.crypto?.subtle) return true;
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2,'0')).join('') === expected;
+  }
+  async function read(url, size, hash, signal) {
+    const store = await cache;
+    if (store) {
+      try {
+        const hit = await store.match(url);
+        if (hit) {
+          const bytes = await hit.arrayBuffer();
+          if (await check(bytes,size,hash)) return bytes;
+          await store.delete(url);
+        }
+      } catch (_) {}
+    }
+    const response = await fetchFile(url, { signal, cache: 'no-store' });
+    if (!response.ok) throw Error(url.pathname + ' HTTP ' + response.status);
+    const bytes = await response.arrayBuffer();
+    if (!await check(bytes,size,hash))
+      throw Error('Invalid asset ' + url.pathname + (codec === 'br' ? ' (check Content-Encoding: br)' : ''));
+    if (store) {
+      try { await store.put(url, new Response(bytes)); } catch (_) {}
+    }
+    return bytes;
+  }
+  const img = document.getElementById('status-splash');
+  if (img) {
+    const url = new URL('index.png?v=' + splash[1].slice(0,16), root);
+    read(url, ...splash).then(bytes => {
+      const blob = URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+      img.onload = img.onerror = () => URL.revokeObjectURL(blob);
+      img.src = blob;
+    }).catch(() => { img.src = 'index.png'; });
+  }
+  window.fetch = async function (input, init) {
+    const url = new URL(input instanceof Request ? input.url : input, document.baseURI);
+    const parts = assets.get(url.href);
+    if (!parts || (init?.method || input?.method || 'GET') !== 'GET') return fetchFile(input, init);
+    const signal = init?.signal || input?.signal;
+    async function unpack([file, rawSize, packedHash, packedSize, rawHash]) {
+      const part = new URL(file, root);
+      // Brotli relies on server headers. Gzip files are ordinary binary assets.
+      if (codec === 'br') return new Uint8Array(await read(part,rawSize,rawHash,signal));
+      const packed = await read(part,packedSize,packedHash,signal);
+      const stream = new Response(packed).body.pipeThrough(new DecompressionStream('gzip'));
+      const raw = await new Response(stream).arrayBuffer();
+      if (!await check(raw,rawSize,rawHash)) throw Error('Invalid decoded chunk: ' + file);
+      return new Uint8Array(raw);
+    }
+    let index = 0;
+    const stream = new ReadableStream({
+      async pull(controller) {
+        controller.enqueue(await unpack(parts[index++]));
+        if (index === parts.length) controller.close();
+      }
+    });
+    return new Response(stream, {headers:{
+      'Content-Type': url.pathname.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
+      'Content-Length': String(parts.reduce((sum, part) => sum + part[1], 0))
+    }});
+  };
+})({"index.pck":[["index.pck.000.ed3ae7f0606c4ba8.gzip.bin",24000000,"ed3ae7f0606c4ba8602d47e66b038e2e34bb00101550a5ed949a0bde2f9ecb34",21653868,"8beec1889eb73c416b9e19002b7b63d6f8d8f255feec59be390081798cf009b8"],["index.pck.001.0e331fa4f89ed180.gzip.bin",24000000,"0e331fa4f89ed1800bce76bb4ba20de1013609092cd19687bf1be8df0d147854",21255909,"1ca2bb5d3e5a8a03f744554277f5da382328ceb414c8b256b7f20c37321e8145"],["index.pck.002.beb1f89bc7231677.gzip.bin",24000000,"beb1f89bc723167714c2b70f044b796bf3fd8662526e83b894ca5a17d0f2607a",14014298,"4b1eafa22b919be060432ca8c50d7c95a9cc64ad15bfd4b6807578725620ab99"],["index.pck.003.047e4d298295f0ec.gzip.bin",24000000,"047e4d298295f0ec68f63518a89ea8835807014b074f361708ef3fdd1c7f1435",7884848,"e9592cc447e01e8a74e21ec3a663f8fc28ea679652622487bfa18cae38ea7975"],["index.pck.004.020b277354c0ae86.gzip.bin",24000000,"020b277354c0ae86d27288f70f5c649e5c946e74e066de377dfd7c4d2da828bb",3560006,"64c3f0c8a22e1a28e1baaf591b01f0ce0ec715800d55f9a867545645ed82d55a"],["index.pck.005.31172bb7f33ea8f6.gzip.bin",24000000,"31172bb7f33ea8f6d4f591962ce75254f01ce3ef5eaa63df6a285f78e5254988",11085646,"f86630a9a69c896c05f927383b0d701b44cc827bbd1ccf56c7159098818f3965"],["index.pck.006.203bf01fa5689986.gzip.bin",24000000,"203bf01fa5689986212d8f94ba7743cbdc89d09145bb03233ae5c3522b2c411f",5020797,"6b29817925f6bf16beebf6f3a92453bf0e83744f3b8a594dc1e987b1b6fc1f03"],["index.pck.007.a63395ef8e73cd96.gzip.bin",24000000,"a63395ef8e73cd96b37ae47fdc8bcdd0705c564b6848d8da7c91b2d9d5aae3ba",4294054,"10f25d94790e17b685337e8f070b81647f100c05d97513e40d051b4dd7238f11"],["index.pck.008.a9f05693a67ec914.gzip.bin",13198936,"a9f05693a67ec914c396035ea276aa0e0f95b6597046c5a1110b856581aeb09d",9408559,"2c2a2b01a7e7f4c60085c7b04e7fa7059d61dd13aca92b09dd7a45a8e936c13f"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":205198936,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+// Select the initial locale before Godot reads navigator.languages[0].
+GODOT_CONFIG.locale = (() => {
+  try {
+    const entries = navigator.languages;
+    const value = Array.isArray(entries) ? entries[0] : navigator.language;
+    if (typeof value !== 'string' || !value.trim()) return 'en-US';
+    const tag = new Intl.Locale(value.trim().replace(/_/g, '-'));
+    if (tag.language === 'zh') {
+      return tag.maximize().script === 'Hant' ? 'zh-TW' : 'zh-CN';
+    }
+    return ({ en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' })[tag.language] || 'en-US';
+  } catch {
+    return 'en-US';
+  }
+})();
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
