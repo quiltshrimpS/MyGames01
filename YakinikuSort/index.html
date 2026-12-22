@@ -109,12 +109,12 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script>(function loadParts(files, codec, splash) {
+		<script>(function connectAssetStream(files, codec, splash) {
   const fetchFile = window.fetch.bind(window);
   const root = new URL('.', document.baseURI);
   const cache = (async () => {
     try {
-      if (window.isSecureContext && crypto.subtle && window.caches)
+      if (window.isSecureContext && window.crypto?.subtle && window.caches)
         return await caches.open('YakinikuSort-web-v1:' + root.pathname);
     } catch (_) {}
     return null;
@@ -123,7 +123,7 @@ body {
     [new URL(name, root).href, parts]));
   async function check(data, size, expected) {
     if (data.byteLength !== size) return false;
-    if (!window.crypto?.subtle) return true;
+    if (!window.crypto?.subtle) throw Error('SHA-256 unavailable. Use HTTPS or localhost.');
     const buf = await crypto.subtle.digest('SHA-256', data);
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2,'0')).join('') === expected;
   }
@@ -156,7 +156,11 @@ body {
       const blob = URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
       img.onload = img.onerror = () => URL.revokeObjectURL(blob);
       img.src = blob;
-    }).catch(() => { img.src = 'index.png'; });
+    }).catch(error => {
+      img.removeAttribute('src');
+      img.hidden = true;
+      console.error('Splash verification failed', error);
+    });
   }
   window.fetch = async function (input, init) {
     const url = new URL(input instanceof Request ? input.url : input, document.baseURI);
@@ -176,7 +180,13 @@ body {
     let index = 0;
     const stream = new ReadableStream({
       async pull(controller) {
-        controller.enqueue(await unpack(parts[index++]));
+        try {
+          controller.enqueue(await unpack(parts[index++]));
+        } catch (failure) {
+          window.dispatchEvent(new CustomEvent('service-bundle-unavailable', {detail: failure}));
+          controller.error(failure);
+          return;
+        }
         if (index === parts.length) controller.close();
       }
     });
@@ -185,10 +195,10 @@ body {
       'Content-Length': String(parts.reduce((sum, part) => sum + part[1], 0))
     }});
   };
-})({"index.pck":[["index.pck.000.ed3ae7f0606c4ba8.gzip.bin",24000000,"ed3ae7f0606c4ba8602d47e66b038e2e34bb00101550a5ed949a0bde2f9ecb34",21653868,"8beec1889eb73c416b9e19002b7b63d6f8d8f255feec59be390081798cf009b8"],["index.pck.001.0e331fa4f89ed180.gzip.bin",24000000,"0e331fa4f89ed1800bce76bb4ba20de1013609092cd19687bf1be8df0d147854",21255909,"1ca2bb5d3e5a8a03f744554277f5da382328ceb414c8b256b7f20c37321e8145"],["index.pck.002.beb1f89bc7231677.gzip.bin",24000000,"beb1f89bc723167714c2b70f044b796bf3fd8662526e83b894ca5a17d0f2607a",14014298,"4b1eafa22b919be060432ca8c50d7c95a9cc64ad15bfd4b6807578725620ab99"],["index.pck.003.047e4d298295f0ec.gzip.bin",24000000,"047e4d298295f0ec68f63518a89ea8835807014b074f361708ef3fdd1c7f1435",7884848,"e9592cc447e01e8a74e21ec3a663f8fc28ea679652622487bfa18cae38ea7975"],["index.pck.004.020b277354c0ae86.gzip.bin",24000000,"020b277354c0ae86d27288f70f5c649e5c946e74e066de377dfd7c4d2da828bb",3560006,"64c3f0c8a22e1a28e1baaf591b01f0ce0ec715800d55f9a867545645ed82d55a"],["index.pck.005.31172bb7f33ea8f6.gzip.bin",24000000,"31172bb7f33ea8f6d4f591962ce75254f01ce3ef5eaa63df6a285f78e5254988",11085646,"f86630a9a69c896c05f927383b0d701b44cc827bbd1ccf56c7159098818f3965"],["index.pck.006.203bf01fa5689986.gzip.bin",24000000,"203bf01fa5689986212d8f94ba7743cbdc89d09145bb03233ae5c3522b2c411f",5020797,"6b29817925f6bf16beebf6f3a92453bf0e83744f3b8a594dc1e987b1b6fc1f03"],["index.pck.007.a63395ef8e73cd96.gzip.bin",24000000,"a63395ef8e73cd96b37ae47fdc8bcdd0705c564b6848d8da7c91b2d9d5aae3ba",4294054,"10f25d94790e17b685337e8f070b81647f100c05d97513e40d051b4dd7238f11"],["index.pck.008.a9f05693a67ec914.gzip.bin",13198936,"a9f05693a67ec914c396035ea276aa0e0f95b6597046c5a1110b856581aeb09d",9408559,"2c2a2b01a7e7f4c60085c7b04e7fa7059d61dd13aca92b09dd7a45a8e936c13f"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
+})({"index.pck":[["index.pck.000.3a40fcb6aefd3931.gzip.bin",24000000,"3a40fcb6aefd3931abc01e063b665fcb53e82a60ca3a9e9aefcee764afddbce9",5627085,"ba169cfc4abd58bdca8eddfb630dad9dc2f0757494d68becf85a05511e7eb008"],["index.pck.001.b72c7d3375b33e6a.gzip.bin",24000000,"b72c7d3375b33e6a34c87b4957dfcd699659384e11407c95c58c0ae3d155a2c6",21137039,"a119f932c78494864b69e44ef6edab6dbf7e528f5d3779b5c73da9e9d123bd8e"],["index.pck.002.fa82da5f341375cc.gzip.bin",24000000,"fa82da5f341375cc2a61499068ab34746b62543a0b8284886e56ea9f6b2563f2",22983793,"3688dc86ab7104340ef98f2c463f68b75d23115da92aa8acba311c333a03b4f1"],["index.pck.003.d796d7d0829ee27c.gzip.bin",24000000,"d796d7d0829ee27cc3fe4e03127eccfe91d69a268c77e47eb3bc7bb5dc5b19ec",19768569,"7a69aa93c2c938d341ccf374f61e231295e6c42e97c40a89769f20ca71357fd5"],["index.pck.004.84d7b553531b250d.gzip.bin",1473424,"84d7b553531b250d082192979634ebd372742984bcb10aa76f2975d59be7ad87",1354296,"741a2ca9191319b0594f67b720b14cee78c2a173a16e90262474f3f2e2d79178"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":205198936,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97473424,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 // Select the initial locale before Godot reads navigator.languages[0].
 GODOT_CONFIG.locale = (() => {
@@ -254,7 +264,13 @@ const engine = new Engine(GODOT_CONFIG);
 		initializing = false;
 	}
 
-	const missing = Engine.getMissingFeatures({
+	
+  window.addEventListener('service-bundle-unavailable', event => displayFailureNotice(event.detail), {once:true});
+  if (!window.crypto?.subtle) {
+    displayFailureNotice('SHA-256 unavailable. Use HTTPS or localhost.');
+    return;
+  }
+  const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
 	});
 
