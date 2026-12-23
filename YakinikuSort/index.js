@@ -129,7 +129,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 		const reader = response.body.getReader();
 		return new Response(new ReadableStream({
 			start: function (controller) {
-				onloadprogress(reader, controller).then(function () {
+				return onloadprogress(reader, controller).then(function () {
 					controller.close();
 				});
 			},
@@ -539,14 +539,12 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 				function done(result) {
 					onSuccess(result['instance'], result['module']);
 				}
-				if (typeof (WebAssembly.instantiateStreaming) !== 'undefined') {
-					WebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done);
-				} else {
-					r.arrayBuffer().then(function (buffer) {
-						WebAssembly.instantiate(buffer, imports).then(done);
-					});
-				}
-				r = null;
+				const response = r;
+r = null;
+Promise.resolve().then(() => typeof WebAssembly.instantiateStreaming === "function"
+  ? WebAssembly.instantiateStreaming(response, imports)
+  : response.arrayBuffer().then(buffer => WebAssembly.instantiate(buffer, imports)))
+.then(done).catch(failure => window.dispatchEvent(new CustomEvent("service-bundle-unavailable", {detail: failure})));
 				return {};
 			},
 			'locateFile': function (path) {

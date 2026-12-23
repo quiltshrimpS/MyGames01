@@ -95,12 +95,59 @@ body {
 
 	</head>
 	<body>
+<script>(function initialize(labels) {
+  // The engine can set its default title after the language service starts.
+  let localizedTitle;
+  function syncTitle() {
+    if (localizedTitle && document.title !== localizedTitle) document.title = localizedTitle;
+  }
+  const titleNode = document.querySelector?.('head > title');
+  if (titleNode && typeof MutationObserver === 'function') {
+    new MutationObserver(syncTitle).observe(titleNode, {childList:true, subtree:true, characterData:true});
+  }
+  function apply(raw) {
+    let language = 'en-US';
+    try {
+      const tag = new Intl.Locale(raw.trim().replace(/_/g,'-'));
+      const lang = tag.language;
+      if (lang === 'zh') language = tag.maximize().script === 'Hant' ? 'zh-TW' : 'zh-CN';
+      else language = ({ja:'ja-JP',ko:'ko-KR'})[lang] || (Object.hasOwn(labels,lang) ? lang : 'en-US');
+    } catch {}
+    document.documentElement.lang = language;
+    localizedTitle = ({'zh-TW':'燒肉拼拼樂','zh-CN':'烧肉拼拼乐','ja-JP':'焼肉パズル','ko-KR':'고기구이 퍼즐'})[language] || 'Yakiniku Sort';
+    syncTitle();
+    window.grillMessages = labels[language];
+    const fallback = document.getElementById('fallback');
+    if (fallback) fallback.textContent = labels[language][1];
+    const notice = document.getElementById('status-notice');
+    if (notice?.dataset.message) notice.textContent = labels[language][notice.dataset.message];
+  }
+  let saved;
+  try { saved = localStorage.getItem('yakiniku.locale:' + location.pathname); } catch {}
+  try { apply(saved ?? (Array.isArray(navigator.languages) ? navigator.languages[0] : navigator.language)); }
+  catch { apply('en-US'); }
+  window.setGrillLocale = apply;
+  window.grillFailure = (code=3) => {
+    const overlay = document.getElementById('status');
+    if (!overlay) return;
+    overlay.style.visibility = 'visible';
+    document.getElementById('status-progress').style.display = 'none';
+    const notice = document.getElementById('status-notice');
+    notice.dataset.message = String(code);
+    notice.style.display = 'block';
+    notice.setAttribute('role','alert');
+    notice.textContent = window.grillMessages[code];
+  };
+  window.addEventListener('error', e => {
+    if (e.target?.tagName === 'SCRIPT') window.grillFailure();
+  },true);
+})({"en-US":["Enable JavaScript to play.","Use a browser with Canvas and WebGL 2 support.","Open the game over HTTPS or localhost.","Game data could not load. Reload the page."],"zh-TW":["請啟用 JavaScript 以開始遊戲。","請使用支援 Canvas 和 WebGL 2 的瀏覽器。","請透過 HTTPS 或 localhost 開啟遊戲。","無法載入遊戲資料，請重新整理頁面。"],"zh-CN":["请启用 JavaScript 开始游戏。","请使用支持 Canvas 和 WebGL 2 的浏览器。","请通过 HTTPS 或 localhost 打开游戏。","无法加载游戏数据，请刷新页面。"],"ja-JP":["JavaScript を有効にしてください。","Canvas と WebGL 2 に対応したブラウザーをお使いください。","HTTPS または localhost で開いてください。","ゲームデータを読み込めません。ページを再読み込みしてください。"],"ko-KR":["JavaScript를 사용 설정해 주세요.","Canvas와 WebGL 2를 지원하는 브라우저를 사용해 주세요.","HTTPS 또는 localhost로 열어 주세요.","게임 데이터를 불러올 수 없습니다. 새로고침해 주세요."],"de":["JavaScript aktivieren.","Browser mit Canvas und WebGL 2 erforderlich.","Über HTTPS oder localhost öffnen.","Laden fehlgeschlagen. Seite neu laden."],"es":["Activa JavaScript.","Usa un navegador con Canvas y WebGL 2.","Abre el juego con HTTPS o localhost.","Error de carga. Recarga la página."],"fr":["Activez JavaScript.","Utilisez un navigateur compatible Canvas et WebGL 2.","Utilisez HTTPS ou localhost.","Échec du chargement. Rechargez la page."],"it":["Abilita JavaScript.","Usa un browser con Canvas e WebGL 2.","Usa HTTPS o localhost.","Caricamento fallito. Ricarica la pagina."],"pt":["Ative o JavaScript.","Use um navegador com Canvas e WebGL 2.","Abra por HTTPS ou localhost.","Falha ao carregar. Atualize a página."]});</script>
 		<canvas id="canvas">
-			Your browser does not support the canvas tag.
+			<span id="fallback"></span><script>document.getElementById("fallback").textContent=grillMessages[1]</script>
 		</canvas>
 
 		<noscript>
-			Your browser does not support JavaScript.
+			<style>#status,canvas{display:none!important}body{overflow:auto;color:white}</style><p lang="en-US">Enable JavaScript to play.</p><p lang="zh-TW">請啟用 JavaScript 以開始遊戲。</p><p lang="zh-CN">请启用 JavaScript 开始游戏。</p><p lang="ja-JP">JavaScript を有効にしてください。</p><p lang="ko-KR">JavaScript를 사용 설정해 주세요.</p><p lang="de">JavaScript aktivieren.</p><p lang="es">Activa JavaScript.</p><p lang="fr">Activez JavaScript.</p><p lang="it">Abilita JavaScript.</p><p lang="pt">Ative o JavaScript.</p>
 		</noscript>
 
 		<div id="status">
@@ -110,6 +157,7 @@ body {
 		</div>
 
 		<script>(function connectAssetStream(files, codec, splash) {
+  if (typeof window.fetch !== 'function') return;
   const fetchFile = window.fetch.bind(window);
   const root = new URL('.', document.baseURI);
   const cache = (async () => {
@@ -195,26 +243,13 @@ body {
       'Content-Length': String(parts.reduce((sum, part) => sum + part[1], 0))
     }});
   };
-})({"index.pck":[["index.pck.000.3a40fcb6aefd3931.gzip.bin",24000000,"3a40fcb6aefd3931abc01e063b665fcb53e82a60ca3a9e9aefcee764afddbce9",5627085,"ba169cfc4abd58bdca8eddfb630dad9dc2f0757494d68becf85a05511e7eb008"],["index.pck.001.b72c7d3375b33e6a.gzip.bin",24000000,"b72c7d3375b33e6a34c87b4957dfcd699659384e11407c95c58c0ae3d155a2c6",21137039,"a119f932c78494864b69e44ef6edab6dbf7e528f5d3779b5c73da9e9d123bd8e"],["index.pck.002.fa82da5f341375cc.gzip.bin",24000000,"fa82da5f341375cc2a61499068ab34746b62543a0b8284886e56ea9f6b2563f2",22983793,"3688dc86ab7104340ef98f2c463f68b75d23115da92aa8acba311c333a03b4f1"],["index.pck.003.d796d7d0829ee27c.gzip.bin",24000000,"d796d7d0829ee27cc3fe4e03127eccfe91d69a268c77e47eb3bc7bb5dc5b19ec",19768569,"7a69aa93c2c938d341ccf374f61e231295e6c42e97c40a89769f20ca71357fd5"],["index.pck.004.84d7b553531b250d.gzip.bin",1473424,"84d7b553531b250d082192979634ebd372742984bcb10aa76f2975d59be7ad87",1354296,"741a2ca9191319b0594f67b720b14cee78c2a173a16e90262474f3f2e2d79178"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
+})({"index.pck":[["index.pck.000.8253987d431a9e17.gzip.bin",24000000,"8253987d431a9e176067c1ff547d12ca1cede97aaeee2de1b164e83057b64f2e",5623599,"7fea27cecce2ddaf74ef3d7596a3d9b56e17ff0884ad05bd8ffc0c2b4d32d0fa"],["index.pck.001.8af0f44ff195b93f.gzip.bin",24000000,"8af0f44ff195b93f82fe6c6d57846154abb2f6ff52594b365f753565027e58bd",21158709,"eea5ae377f37becb0f915b097df83b85b1d046154b19bac7901c512ee74b72b8"],["index.pck.002.f1fd5ff4558e1128.gzip.bin",24000000,"f1fd5ff4558e112811062696d4bfc7a4061141a81176d091cc3243c5720a5bf8",23054393,"63476fc2920362dc72983c05360e47a64f3b61753c1d73b65f588bb0881e7208"],["index.pck.003.2b78a60945921877.gzip.bin",24000000,"2b78a609459218771c7763057ff1477f84518a3d6d89becf671812b189466114",19770980,"1b0599d5bb616784911ea762df438f6eb6748326c162ad919d3b25d3da5558e1"],["index.pck.004.160254206d80f8d9.gzip.bin",1290772,"160254206d80f8d9e0b04c2875e118a9d88b11d3e6e94ec20b07cb3f1e097270",1174957,"ecfa0f9819442bb9c7844c79c83b30737c99b76fd83943531ef7cc4910d33bb4"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97473424,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97290772,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
-// Select the initial locale before Godot reads navigator.languages[0].
-GODOT_CONFIG.locale = (() => {
-  try {
-    const entries = navigator.languages;
-    const value = Array.isArray(entries) ? entries[0] : navigator.language;
-    if (typeof value !== 'string' || !value.trim()) return 'en-US';
-    const tag = new Intl.Locale(value.trim().replace(/_/g, '-'));
-    if (tag.language === 'zh') {
-      return tag.maximize().script === 'Hant' ? 'zh-TW' : 'zh-CN';
-    }
-    return ({ en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' })[tag.language] || 'en-US';
-  } catch {
-    return 'en-US';
-  }
-})();
+GODOT_CONFIG.locale = document.documentElement.lang;
+if (typeof Engine !== 'function' || typeof WebAssembly !== 'object' || typeof WebAssembly.instantiate !== 'function' || typeof fetch !== 'function') { window.grillFailure(); } else {
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
@@ -253,21 +288,15 @@ const engine = new Engine(GODOT_CONFIG);
 
 	function displayFailureNotice(err) {
 		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
+		window.grillFailure(Number.isInteger(err) ? err : 3);
+        setStatusMode('notice');
 		initializing = false;
 	}
 
 	
   window.addEventListener('service-bundle-unavailable', event => displayFailureNotice(event.detail), {once:true});
   if (!window.crypto?.subtle) {
-    displayFailureNotice('SHA-256 unavailable. Use HTTPS or localhost.');
+    displayFailureNotice(2);
     return;
   }
   const missing = Engine.getMissingFeatures({
@@ -302,8 +331,7 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
+			displayFailureNotice(1);
 		}
 	} else {
 		setStatusMode('progress');
@@ -322,6 +350,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}, displayFailureNotice);
 	}
 }());
+}
 		</script>
 	</body>
 </html>
