@@ -156,7 +156,41 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script>(function connectAssetStream(files, codec, splash) {
+		<script>(() => {
+  let active = true, failed = false, input = false, bound = false;
+  let notify, back;
+  const sync = () => notify?.(active && !document.hidden && document.hasFocus());
+  const ready = () => {
+    if (bound && input && !failed) window.__ONE_BUILD_READY__ = "Grill07OB14A02";
+  };
+  window.grillBind = (activity, handler) => {
+    notify = activity;
+    back = handler;
+    bound = true;
+    queueMicrotask(sync);
+    ready();
+  };
+  window.grillInputReady = () => { input = true; ready(); };
+  window.addEventListener('service-bundle-unavailable', () => {
+    failed = true;
+    delete window.__ONE_BUILD_READY__;
+  });
+  window.addEventListener('onebuild-active', event => {
+    if (typeof event.detail !== 'boolean') return;
+    active = event.detail;
+    sync();
+  });
+  window.addEventListener('onebuild-back', event => {
+    if (!event.cancelable || !back) return;
+    const state = {handled: false};
+    back(state);
+    if (state.handled) event.preventDefault();
+  });
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('focus', sync);
+  window.addEventListener('blur', sync);
+})();
+</script><script>(function connectAssetStream(files, codec, splash) {
   if (typeof window.fetch !== 'function') return;
   const fetchFile = window.fetch.bind(window);
   const root = new URL('.', document.baseURI);
@@ -243,11 +277,113 @@ body {
       'Content-Length': String(parts.reduce((sum, part) => sum + part[1], 0))
     }});
   };
-})({"index.pck":[["index.pck.000.8253987d431a9e17.gzip.bin",24000000,"8253987d431a9e176067c1ff547d12ca1cede97aaeee2de1b164e83057b64f2e",5623599,"7fea27cecce2ddaf74ef3d7596a3d9b56e17ff0884ad05bd8ffc0c2b4d32d0fa"],["index.pck.001.8af0f44ff195b93f.gzip.bin",24000000,"8af0f44ff195b93f82fe6c6d57846154abb2f6ff52594b365f753565027e58bd",21158709,"eea5ae377f37becb0f915b097df83b85b1d046154b19bac7901c512ee74b72b8"],["index.pck.002.f1fd5ff4558e1128.gzip.bin",24000000,"f1fd5ff4558e112811062696d4bfc7a4061141a81176d091cc3243c5720a5bf8",23054393,"63476fc2920362dc72983c05360e47a64f3b61753c1d73b65f588bb0881e7208"],["index.pck.003.2b78a60945921877.gzip.bin",24000000,"2b78a609459218771c7763057ff1477f84518a3d6d89becf671812b189466114",19770980,"1b0599d5bb616784911ea762df438f6eb6748326c162ad919d3b25d3da5558e1"],["index.pck.004.160254206d80f8d9.gzip.bin",1290772,"160254206d80f8d9e0b04c2875e118a9d88b11d3e6e94ec20b07cb3f1e097270",1174957,"ecfa0f9819442bb9c7844c79c83b30737c99b76fd83943531ef7cc4910d33bb4"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
+})({"index.pck":[["index.pck.000.d1e22166ad700352.gzip.bin",24000000,"d1e22166ad7003520f692238810a9c94c1b74366ca3ca2f7dcd0023d55919170",5623420,"1039c7f31e196e91035c7cb0a14a34ee2f881322be3d7ec90e63a16308ee54c6"],["index.pck.001.00cbbfeba38bb891.gzip.bin",24000000,"00cbbfeba38bb891839ee6a38ffe7939985825eec3b761010c826e52c6873776",21158581,"3b07279608aee8905843501bb46c5e12f0de63813f93655d9ed88ef76bde5d32"],["index.pck.002.f00cf3f6fdc2813e.gzip.bin",24000000,"f00cf3f6fdc2813e1dc605829c9fb87ec6e37fafa4ee059eeb89e4365961642b",23054283,"5eceb0987e2b7c04e8569a1ef772ece61093df75095730ff61136d2c86337d21"],["index.pck.003.193e9bd7a3f5abef.gzip.bin",24000000,"193e9bd7a3f5abef8c0a6ddedb234295fea6ed73fb65575076da32e07695afbd",19773743,"06a69330585e38fa114888615b12577884c9832de3a88fdb350a583984631a8b"],["index.pck.004.7b3698fc6fcd6547.gzip.bin",1285876,"7b3698fc6fcd6547c77d2e2800576e50af0c748c652c91c614fdfb30fc8aea16",1169568,"f22c1deeee29440827fe6507166693a70dfc82d81dec95aea05df392b03b0cfc"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[3929665,"9a24572db35f0e32e19501207ba7d2120eb1ea992602be789068ef1fc06cecef"]);</script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97290772,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":97285876,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+// Same game only. The IDBFS mount name is also its IndexedDB database name.
+(() => {
+  const root = '/userfs/YakinikuSort_07', store = 'FILE_DATA', meta = 'grill_install';
+  const error = () => new Error('Save storage unavailable');
+  function open(legacy) {
+    return new Promise((resolve, reject) => {
+      let missing = false, cancelled = false;
+      const request = legacy ? indexedDB.open('/userfs') : indexedDB.open(root, 21);
+      const stop = () => { cancelled = true; reject(error()); };
+      request.onblocked = stop;
+      request.onupgradeneeded = () => {
+        if (legacy || cancelled) {
+          missing = legacy;
+          request.transaction.abort();
+          return;
+        }
+        const db = request.result;
+        if (!db.objectStoreNames.contains(store))
+          db.createObjectStore(store).createIndex('timestamp', 'timestamp');
+        if (!db.objectStoreNames.contains(meta)) db.createObjectStore(meta);
+      };
+      request.onerror = () => missing ? resolve(null) : reject(error());
+      request.onsuccess = () => {
+        if (cancelled) return request.result.close();
+        resolve(request.result);
+      };
+    });
+  }
+
+  // Use primary key bounds, never enumerate other games or copy shader caches.
+  function readOld(db) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(store, 'readonly'), files = tx.objectStore(store);
+      const rows = [];
+      tx.oncomplete = () => resolve(rows);
+      tx.onabort = () => reject(error());
+      const prefix = root + '/';
+      const cursor = files.openCursor(IDBKeyRange.bound(prefix, root + '0', false, true));
+      cursor.onsuccess = () => {
+        const item = cursor.result;
+        if (!item) return;
+        const key = item.key, relative = key.slice(prefix.length);
+        if (relative === 'shader_cache' || relative.startsWith('shader_cache/')) {
+          item.continue();
+          return;
+        }
+        if (!key.startsWith(prefix) || relative.split('/').some(s => !s || s === '.' || s === '..')) {
+          tx.abort();
+          return;
+        }
+        const value = item.value;
+        if (!(value.timestamp instanceof Date) || !Number.isFinite(+value.timestamp) ||
+            !Number.isInteger(value.mode) || ((value.mode & 61440) === 32768 && !(value.contents instanceof Uint8Array || value.contents instanceof Int8Array))) {
+          tx.abort();
+          return;
+        }
+        rows.push([key,value]);
+        item.continue();
+      };
+    });
+  }
+
+  // Recheck inside the writing transaction. An interrupted copy has no marker.
+  function inspect(db, rows) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction([store,meta], rows ? 'readwrite' : 'readonly');
+      const files = tx.objectStore(store), info = tx.objectStore(meta);
+      const marker = info.get('imported'), count = files.count();
+      let ready = false;
+      tx.onabort = () => reject(error());
+      tx.oncomplete = () => resolve(ready);
+      count.onsuccess = () => {
+        ready = marker.result === 1 || count.result > 0;
+        if (ready || !rows) return;
+        for (const [key,value] of rows) files.add(value,key);
+        info.add(1,'imported');
+        ready = true;
+      };
+    });
+  }
+
+  async function prepare() {
+    const db = await open(false);
+    try {
+      if (await inspect(db)) return;
+      const old = await open(true);
+      try {
+        const rows = old ? await readOld(old) : [];
+        await inspect(db, rows);
+      } finally { old?.close(); }
+    } finally { db.close(); }
+  }
+  window.grillSaveRoot = root;
+  window.grillPrepareSave = async () => {
+    if (!navigator.locks) return prepare();
+    // Serialize imports, including on an initial pair of simultaneous opens.
+    return navigator.locks.request('grill07:import:v1',prepare);
+  };
+})();
+
+
+GODOT_CONFIG.persistentPaths = [window.grillSaveRoot];
 GODOT_CONFIG.locale = document.documentElement.lang;
 if (typeof Engine !== 'function' || typeof WebAssembly !== 'object' || typeof WebAssembly.instantiate !== 'function' || typeof fetch !== 'function') { window.grillFailure(); } else {
 const engine = new Engine(GODOT_CONFIG);
@@ -294,6 +430,7 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 
 	
+
   window.addEventListener('service-bundle-unavailable', event => displayFailureNotice(event.detail), {once:true});
   if (!window.crypto?.subtle) {
     displayFailureNotice(2);
@@ -335,7 +472,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		window.grillPrepareSave().then(() => engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -345,7 +482,7 @@ const engine = new Engine(GODOT_CONFIG);
 					statusProgress.removeAttribute('max');
 				}
 			},
-		}).then(() => {
+		})).then(() => {
 			setStatusMode('hidden');
 		}, displayFailureNotice);
 	}
