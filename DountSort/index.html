@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Donut Sort</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #331006;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	<style>#status-notice{position:fixed;left:50%;top:72%;transform:translate(-50%,-50%);margin:0;box-sizing:border-box;width:max-content;max-width:88vw;max-height:45vh;overflow:auto;overflow-wrap:anywhere;background:#522436;color:white;font-size:18px;line-height:1.45;box-shadow:0 4px 16px #33100680}</style></head>
+	<body>
+<script>(function initialize(_0xfb09d6){let _0xbbdb7d;function _0x4a261b(){if(_0xbbdb7d&&document['title']!==_0xbbdb7d)document['title']=_0xbbdb7d;}const _0x5b1196=document['querySelector']?.('head\x20>\x20title');_0x5b1196&&typeof MutationObserver==='function'&&new MutationObserver(_0x4a261b)['observe'](_0x5b1196,{'childList':!![],'subtree':!![],'characterData':!![]});function _0x4c97e5(_0x5e485a){let _0x186aae='en-US';try{const _0x419562=new Intl['Locale'](_0x5e485a['trim']()['replace'](/_/g,'-')),_0x33a538=_0x419562['language'];if(_0x33a538==='zh')_0x186aae=_0x419562['maximize']()['script']==='Hant'?'zh-TW':'zh-CN';else _0x186aae={'ja':'ja-JP','ko':'ko-KR'}[_0x33a538]||(Object['hasOwn'](_0xfb09d6,_0x33a538)?_0x33a538:'en-US');}catch{}document['documentElement']['lang']=_0x186aae,_0xbbdb7d={'zh-TW':'甜甜圈拼拼樂','zh-CN':'甜甜圈拼拼乐','ja-JP':'ドーナツパズル','ko-KR':'도넛\x20퍼즐'}[_0x186aae]||'Donut\x20Sort',_0x4a261b(),window['glazeMessages']=_0xfb09d6[_0x186aae];const _0x11f81a=document['getElementById']('fallback');if(_0x11f81a)_0x11f81a['textContent']=_0xfb09d6[_0x186aae][0x1];const _0x58198e=document['getElementById']('status-notice');if(_0x58198e?.['dataset']['message'])_0x58198e['textContent']=_0xfb09d6[_0x186aae][_0x58198e['dataset']['message']];}let _0x3bde5c;try{_0x3bde5c=localStorage['getItem']('donut08.locale:'+location['pathname']);}catch{}try{_0x4c97e5(_0x3bde5c??(Array['isArray'](navigator['languages'])?navigator['languages'][0x0]:navigator['language']));}catch{_0x4c97e5('en-US');}window['setGlazeLocale']=_0x4c97e5,window['glazeFailure']=(_0x557b0f=0x3)=>{const _0x5c708d=document['getElementById']('status');if(!_0x5c708d)return;_0x5c708d['style']['visibility']='visible',document['getElementById']('status-progress')['style']['display']='none';const _0x16de20=document['getElementById']('status-notice');_0x16de20['dataset']['message']=String(_0x557b0f),_0x16de20['style']['display']='block',_0x16de20['setAttribute']('role','alert'),_0x16de20['textContent']=window['glazeMessages'][_0x557b0f];},window['addEventListener']('error',_0xae1b6b=>{if(_0xae1b6b['target']?.['tagName']==='SCRIPT')window['glazeFailure']();},!![]);})({"en-US":["Enable JavaScript to play.","Use a browser with Canvas and WebGL 2 support.","Open the game over HTTPS or localhost.","Game data could not load. Reload the page."],"zh-TW":["請啟用 JavaScript 以開始遊戲。","請使用支援 Canvas 和 WebGL 2 的瀏覽器。","請透過 HTTPS 或 localhost 開啟遊戲。","無法載入遊戲資料，請重新整理頁面。"],"zh-CN":["请启用 JavaScript 开始游戏。","请使用支持 Canvas 和 WebGL 2 的浏览器。","请通过 HTTPS 或 localhost 打开游戏。","无法加载游戏数据，请刷新页面。"],"ja-JP":["JavaScript を有効にしてください。","Canvas と WebGL 2 に対応したブラウザーをお使いください。","HTTPS または localhost で開いてください。","ゲームデータを読み込めません。ページを再読み込みしてください。"],"ko-KR":["JavaScript를 사용 설정해 주세요.","Canvas와 WebGL 2를 지원하는 브라우저를 사용해 주세요.","HTTPS 또는 localhost로 열어 주세요.","게임 데이터를 불러올 수 없습니다. 새로고침해 주세요."],"de":["JavaScript aktivieren.","Browser mit Canvas und WebGL 2 erforderlich.","Über HTTPS oder localhost öffnen.","Laden fehlgeschlagen. Seite neu laden."],"es":["Activa JavaScript.","Usa un navegador con Canvas y WebGL 2.","Abre el juego con HTTPS o localhost.","Error de carga. Recarga la página."],"fr":["Activez JavaScript.","Utilisez un navigateur compatible Canvas et WebGL 2.","Utilisez HTTPS ou localhost.","Échec du chargement. Rechargez la page."],"it":["Abilita JavaScript.","Usa un browser con Canvas e WebGL 2.","Usa HTTPS o localhost.","Caricamento fallito. Ricarica la pagina."],"pt":["Ative o JavaScript.","Use um navegador com Canvas e WebGL 2.","Abra por HTTPS ou localhost.","Falha ao carregar. Atualize a página."]});</script>
+		<canvas id="canvas">
+			<span id="fallback"></span><script>document.getElementById("fallback").textContent=glazeMessages[1]</script>
+		</canvas>
+
+		<noscript>
+			<style>#status,canvas{display:none!important}body{overflow:auto;color:white}</style><p lang="en-US">Enable JavaScript to play.</p><p lang="zh-TW">請啟用 JavaScript 以開始遊戲。</p><p lang="zh-CN">请启用 JavaScript 开始游戏。</p><p lang="ja-JP">JavaScript を有効にしてください。</p><p lang="ko-KR">JavaScript를 사용 설정해 주세요.</p><p lang="de">JavaScript aktivieren.</p><p lang="es">Activa JavaScript.</p><p lang="fr">Activez JavaScript.</p><p lang="it">Abilita JavaScript.</p><p lang="pt">Ative o JavaScript.</p>
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true"  alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script>((()=>{let _0x2be6a3=!![],_0x410c2b=![],_0x463316=![],_0x15c3dc=![],_0x2a19bf,_0x2328f0;const _0x41c132=()=>_0x2a19bf?.(_0x2be6a3&&!document['hidden']&&document['hasFocus']()),_0x9cd79c=()=>{if(_0x15c3dc&&_0x463316&&!_0x410c2b)window['__ONE_BUILD_READY__']='Donut08A04';};window['glazeBind']=(_0x245388,_0x50963c)=>{_0x2a19bf=_0x245388,_0x2328f0=_0x50963c,_0x15c3dc=!![],queueMicrotask(_0x41c132),_0x9cd79c();},window['glazeInputReady']=()=>{_0x463316=!![],_0x9cd79c();},window['addEventListener']('service-bundle-unavailable',()=>{_0x410c2b=!![],delete window['__ONE_BUILD_READY__'];}),window['addEventListener']('onebuild-active',_0x10f47d=>{if(typeof _0x10f47d['detail']!=='boolean')return;_0x2be6a3=_0x10f47d['detail'],_0x41c132();}),window['addEventListener']('onebuild-back',_0xe874c2=>{if(!_0xe874c2['cancelable']||!_0x2328f0)return;const _0x186c9b={'handled':![]};_0x2328f0(_0x186c9b);if(_0x186c9b['handled'])_0xe874c2['preventDefault']();}),document['addEventListener']('visibilitychange',_0x41c132),window['addEventListener']('focus',_0x41c132),window['addEventListener']('blur',_0x41c132);})());</script><script>(function connectAssetStream(_0x158fed,_0x511578,_0x100425){if(typeof window['fetch']!=='function')return;const _0x39cfae=window['fetch']['bind'](window),_0x28d26b=new URL('.',document['baseURI']),_0x284e62=((async()=>{try{if(window['isSecureContext']&&window['crypto']?.['subtle']&&window['caches'])return await caches['open']('DonutSort08-web-v1:'+_0x28d26b['pathname']);}catch(_0x431198){}return null;})()),_0x2d81a1=new Map(Object['entries'](_0x158fed)['map'](([_0x12a5f5,_0x2bd82e])=>[new URL(_0x12a5f5,_0x28d26b)['href'],_0x2bd82e]));async function _0xca877f(_0x5bcc93,_0x4ad39b,_0x5ee481){if(_0x5bcc93['byteLength']!==_0x4ad39b)return![];if(!window['crypto']?.['subtle'])throw Error('SHA-256\x20unavailable.\x20Use\x20HTTPS\x20or\x20localhost.');const _0x418a9b=await crypto['subtle']['digest']('SHA-256',_0x5bcc93);return Array['from'](new Uint8Array(_0x418a9b),_0x4b0127=>_0x4b0127['toString'](0x10)['padStart'](0x2,'0'))['join']('')===_0x5ee481;}async function _0x1a0358(_0x1f4440,_0xb2e33c,_0x272e08,_0x317ad9){const _0x5d7532=await _0x284e62;if(_0x5d7532)try{const _0x469cda=await _0x5d7532['match'](_0x1f4440);if(_0x469cda){const _0x133e4d=await _0x469cda['arrayBuffer']();if(await _0xca877f(_0x133e4d,_0xb2e33c,_0x272e08))return _0x133e4d;await _0x5d7532['delete'](_0x1f4440);}}catch(_0x50f661){}const _0x1ab128=await _0x39cfae(_0x1f4440,{'signal':_0x317ad9,'cache':'no-store'});if(!_0x1ab128['ok'])throw Error(_0x1f4440['pathname']+'\x20HTTP\x20'+_0x1ab128['status']);const _0x346033=await _0x1ab128['arrayBuffer']();if(!await _0xca877f(_0x346033,_0xb2e33c,_0x272e08))throw Error('Invalid\x20asset\x20'+_0x1f4440['pathname']+(_0x511578==='br'?'\x20(check\x20Content-Encoding:\x20br)':''));if(_0x5d7532)try{await _0x5d7532['put'](_0x1f4440,new Response(_0x346033));}catch(_0x571b4a){}return _0x346033;}const _0x6f29c=document['getElementById']('status-splash');if(_0x6f29c){const _0x3ed472=new URL('index.png?v='+_0x100425[0x1]['slice'](0x0,0x10),_0x28d26b);_0x1a0358(_0x3ed472,..._0x100425)['then'](_0x3c6cb8=>{const _0x4cc46e=URL['createObjectURL'](new Blob([_0x3c6cb8],{'type':'image/png'}));_0x6f29c['onload']=_0x6f29c['onerror']=()=>URL['revokeObjectURL'](_0x4cc46e);const _0x234acb=_0x6f29c['cloneNode'](![]);_0x234acb['removeAttribute']('id'),_0x234acb['removeAttribute']('class'),_0x234acb['alt']='',_0x234acb['style']['cssText']='position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.48)\x20blur(12px);pointer-events:none',_0x6f29c['parentNode']['insertBefore'](_0x234acb,_0x6f29c),_0x6f29c['style']['position']='relative',_0x234acb['src']=_0x4cc46e,_0x6f29c['src']=_0x4cc46e;})['catch'](_0x484406=>{_0x6f29c['removeAttribute']('src'),_0x6f29c['hidden']=!![],console['error']('Splash\x20verification\x20failed',_0x484406);});}window['fetch']=async function(_0x1d802c,_0x5175c9){const _0xeca73d=new URL(_0x1d802c instanceof Request?_0x1d802c['url']:_0x1d802c,document['baseURI']),_0x6e90a5=_0x2d81a1['get'](_0xeca73d['href']);if(!_0x6e90a5||(_0x5175c9?.['method']||_0x1d802c?.['method']||'GET')!=='GET')return _0x39cfae(_0x1d802c,_0x5175c9);const _0x3b6c5a=_0x5175c9?.['signal']||_0x1d802c?.['signal'];async function _0x921737([_0x3fefcf,_0x1e6fda,_0x4976e1,_0x2e8dcb,_0x4e1ac6]){const _0x26d29=new URL(_0x3fefcf,_0x28d26b);if(_0x511578==='br')return new Uint8Array(await _0x1a0358(_0x26d29,_0x1e6fda,_0x4e1ac6,_0x3b6c5a));const _0x5ccf91=await _0x1a0358(_0x26d29,_0x2e8dcb,_0x4976e1,_0x3b6c5a),_0x1782ef=new Response(_0x5ccf91)['body']['pipeThrough'](new DecompressionStream('gzip')),_0x496ba9=await new Response(_0x1782ef)['arrayBuffer']();if(!await _0xca877f(_0x496ba9,_0x1e6fda,_0x4e1ac6))throw Error('Invalid\x20decoded\x20chunk:\x20'+_0x3fefcf);return new Uint8Array(_0x496ba9);}let _0x15278a=0x0;const _0x50ba5b=new ReadableStream({async 'pull'(_0x15b676){try{_0x15b676['enqueue'](await _0x921737(_0x6e90a5[_0x15278a++]));}catch(_0x13fb54){window['dispatchEvent'](new CustomEvent('service-bundle-unavailable',{'detail':_0x13fb54})),_0x15b676['error'](_0x13fb54);return;}if(_0x15278a===_0x6e90a5['length'])_0x15b676['close']();}});return new Response(_0x50ba5b,{'headers':{'Content-Type':_0xeca73d['pathname']['endsWith']('.wasm')?'application/wasm':'application/octet-stream','Content-Length':String(_0x6e90a5['reduce']((_0x432858,_0x53f3a6)=>_0x432858+_0x53f3a6[0x1],0x0))}});};})({"index.pck":[["index.pck.000.d2a594bb58d838d4.gzip.bin",24000000,"d2a594bb58d838d4df713c1f2b59394b979fd303e828d89bd72bf89c2f6ea883",13311595,"73e02b78093a26a51dd8eb50dd0e617d33f852cd89975b19b7c063f1952f5a46"],["index.pck.001.f562910a952cc254.gzip.bin",24000000,"f562910a952cc2542b1037457e04efcfd42f79ff6662197b47b621a65b7b303b",21348017,"f4802ff9abba9d4728d0a0205ea5dff5b0d632aa918f2e5306fab09643ed7c24"],["index.pck.002.224de4544fdd24e4.gzip.bin",15792540,"224de4544fdd24e49247d97c9f9672d41d4bf9992e47e5575ffdd75cea6f2fca",13097740,"f7484dc3866fc25602cbdb43d18eb70e7a60d61bdc1219a95440ea51fadc194f"]],"index.wasm":[["index.wasm.000.23977a3e6fcc6c3d.gzip.bin",24000000,"23977a3e6fcc6c3db347b59ac26f7bff34818c33c7ab364c279d51340c1e856c",5966055,"f2d8b6ee4736c8e29e3c44a8d2e244937de823929a86e87c53ed2a750959b03d"],["index.wasm.001.ec0d60a2891b7a84.gzip.bin",15514754,"ec0d60a2891b7a84cd95c6c98fe0902b15cc0c51aaf39354e7d85c34507cab3c",4188434,"502003168d073881c4dc65fee99ff89eb91d10ca0ae37063f7519ea3f554ec90"]]},"gzip",[4260915,"57e6944c4f807936d451a558e36ef0ce1637e4430bd11052894ea3b5e8c447fe"]);</script>
+<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":63792540,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+((()=>{window['glazeSaveRoot']='/userfs/DonutSort_08',window['glazePrepareSave']=async()=>{if(!globalThis['indexedDB'])throw new Error('Save\x20storage\x20unavailable');};})());
+GODOT_CONFIG.persistentPaths = [window.glazeSaveRoot];
+GODOT_CONFIG.locale = document.documentElement.lang;
+if (typeof Engine !== 'function' || typeof WebAssembly !== 'object' || typeof WebAssembly.instantiate !== 'function' || typeof fetch !== 'function') { window.glazeFailure(); } else {
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		window.glazeFailure(Number.isInteger(err) ? err : 3);
+        setStatusMode('notice');
+		initializing = false;
+	}
+
+	
+  window.addEventListener('service-bundle-unavailable', event => displayFailureNotice(event.detail), {once:true});
+  if (!window.crypto?.subtle) {
+    displayFailureNotice(2);
+    return;
+  }
+  const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			displayFailureNotice(1);
+		}
+	} else {
+		setStatusMode('progress');
+		window.glazePrepareSave().then(() => engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		})).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+}
+		</script>
+	</body>
+</html>
+
