@@ -906,22 +906,4 @@ if (typeof window !== 'undefined') {
 	window['Engine'] = Engine;
 }
 
-function createPeakLimiter(context) {
-    if (context.__createPeakLimiter) return context.__createPeakLimiter;
-    const input = context.createGain();
-    input.channelCountMode = 'explicit';
-    input.channelCount = 2;
-    input.gain.value = 0.25;
-    const limiter = context.createWaveShaper();
-    const curve = new Float32Array(32769);
-    for (let i = 0; i < curve.length; ++i) {
-        const x = 8 * i / (curve.length - 1) - 4;
-        const excess = Math.abs(x) - 0.8;
-        curve[i] = excess <= 0 ? x : Math.sign(x) * (0.8 + 0.18 * Math.tanh(excess / 0.18));
-    }
-    limiter.curve = curve;
-    input.connect(limiter);
-    limiter.connect(context.destination);
-    context.__createPeakLimiter = input;
-    return input;
-}
+function createPeakLimiter(_0x22a5d6){if(_0x22a5d6['__createPeakLimiter'])return _0x22a5d6['__createPeakLimiter'];const _0x55e3cb=_0x22a5d6['createGain']();_0x55e3cb['channelCountMode']='explicit';_0x55e3cb['channelCount']=0x2;_0x55e3cb['gain']['value']=0.25;const _0x462853=_0x22a5d6['createWaveShaper']();const _0x1e3554=new Float32Array(0x8001);for(let _0x1afd8c=0x0;_0x1afd8c<_0x1e3554['length'];++_0x1afd8c){const _0x15e04d=0x8*_0x1afd8c/(_0x1e3554['length']-0x1)-0x4;const _0x16ce4d=Math['abs'](_0x15e04d)-0.8;_0x1e3554[_0x1afd8c]=_0x16ce4d<=0x0?_0x15e04d:Math['sign'](_0x15e04d)*(0.8+0.18*Math['tanh'](_0x16ce4d/0.18));}_0x462853['curve']=_0x1e3554;_0x55e3cb['connect'](_0x462853);_0x462853['connect'](_0x22a5d6['destination']);_0x22a5d6['__createPeakLimiter']=_0x55e3cb;return _0x55e3cb;}
